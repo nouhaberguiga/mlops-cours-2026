@@ -1,0 +1,67 @@
+No settings file detected at /home/user/mlops-cours-2026/modelscan-settings.toml. Using defaults. 
+
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256604543376.npy: module 'numpy.lib.format' has no attribute '_check_version'
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256604542800.npy: module 'numpy.lib.format' has no attribute '_check_version'
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256684832272.npy: module 'numpy.lib.format' has no attribute '_check_version'
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256686915184.npy: module 'numpy.lib.format' has no attribute '_check_version'
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256684837552.npy: module 'numpy.lib.format' has no attribute '_check_version'
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256684837840.npy: module 'numpy.lib.format' has no attribute '_check_version'
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256684837648.npy: module 'numpy.lib.format' has no attribute '_check_version'
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256684834864.npy: module 'numpy.lib.format' has no attribute '_check_version'
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256684832368.npy: module 'numpy.lib.format' has no attribute '_check_version'
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256684834288.npy: module 'numpy.lib.format' has no attribute '_check_version'
+Error encountered from scanner modelscan.scanners.NumpyUnsafeOpScan with path /tmp/champion/model.skops:127256684833232.npy: module 'numpy.lib.format' has no attribute '_check_version'
+
+--- Summary ---
+
+ No issues found! 🎉
+
+--- Errors --- 
+
+Error 1:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+Error 2:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+Error 3:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+Error 4:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+Error 5:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+Error 6:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+Error 7:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+Error 8:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+Error 9:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+Error 10:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+Error 11:
+The following error was raised during a modelscan.scanners.NumpyUnsafeOpScan scan: 
+module 'numpy.lib.format' has no attribute '_check_version'
+
+--- Skipped --- 
+
+Total skipped: 19 - run with --show-skipped to see the full list.
