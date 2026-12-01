@@ -24,4 +24,10 @@ class PredictUser(HttpUser):
 
     @task
     def predict(self):
-        self.client.post("/predict", json={"instances": [random.choice(ROWS)]})
+        self.client.post(
+            "/predict",
+            json={"instances": [random.choice(ROWS)]},
+            headers={
+                "Host": "scoring-model-predictor.scoring.example.com"
+            }
+        )

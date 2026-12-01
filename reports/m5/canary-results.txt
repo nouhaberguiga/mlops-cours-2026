@@ -1,0 +1,25 @@
+CANARY DEPLOYMENT - LAB 5
+=========================
+
+Configuration :
+- Version stable : scoring-api:1.0.0
+- Version candidate : scoring-api:2.0.0
+- Trafic stable configuré : 90%
+- Trafic Canary configuré : 10%
+
+Test réalisé :
+- Endpoint : /metadata
+- Nombre de requêtes : 1000
+- Erreurs : 0
+
+Résultats :
+- API 1.0.0 : 899 requêtes (89.9%)
+- API 2.0.0 : 101 requêtes (10.1%)
+
+Conclusion :
+La répartition réelle est conforme à la configuration Canary 90/10.
+Les deux versions ont répondu correctement aux requêtes.
+
+Remarque :
+Les deux images utilisent le même modèle MLflow version 7.
+La différence porte sur la version de l'API et non sur un nouveau modèle entraîné.
