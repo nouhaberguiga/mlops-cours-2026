@@ -1,7 +1,6 @@
 """API FastAPI de scoring avec ONNX."""
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -20,8 +19,6 @@ cfg = load_config(ROOT / "dataset.yaml")
 with (ROOT / "packaging/model/metadata.json").open(encoding="utf-8") as f:
     metadata = json.load(f)
 
-API_VERSION = os.getenv("APP_VERSION", "1.0.0")
-MODEL_VERSION = os.getenv("MODEL_VERSION", str(metadata["model_version"]))
 THRESHOLD = float(metadata["threshold"])
 POSITIVE_CLASS = str(metadata["positive_class"])
 
@@ -50,7 +47,7 @@ BatchInput = create_model(
 
 app = FastAPI(
     title="Credit Scoring API",
-    version=API_VERSION,
+    version="1.0.0",
 )
 
 @app.get("/health")
@@ -59,11 +56,7 @@ def health():
 
 @app.get("/metadata")
 def get_metadata():
-    return {**metadata, "dataset": cfg.name, "api_version": API_VERSION}
-
-@app.get("/version")
-def get_version():
-    return {"version": API_VERSION, "model_version": MODEL_VERSION}
+    return {**metadata, "dataset": cfg.name}
 
 @app.post("/predict")
 def predict(payload: BatchInput):
@@ -90,6 +83,5 @@ def predict(payload: BatchInput):
 
     return {
         "predictions": predictions,
-        "threshold": THRESHOLD,
         "positive_class": str(cfg.positive_class),
     }
