@@ -1,0 +1,11 @@
+service: "bentoml_service:CreditScoringService"
+name: credit_scoring_service
+include:
+  - bentoml_service.py
+  - model/model.onnx
+  - model/metadata.json
+python:
+  packages:
+    - bentoml==1.4.39
+    - onnxruntime
+    - numpy
