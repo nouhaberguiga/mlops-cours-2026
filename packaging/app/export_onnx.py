@@ -1,4 +1,12 @@
-"""Export du modèle champion MLflow vers ONNX."""
+"""Étape 1 — récupère scoring-model@champion dans MLflow et l'exporte en ONNX.
+
+Usage :
+    uv run python packaging/app/export_onnx.py
+
+Produit :
+    packaging/model/model.onnx
+    packaging/model/metadata.json
+"""
 
 import copy
 import hashlib
@@ -19,41 +27,62 @@ from sklearn.compose import ColumnTransformer
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(ROOT))
 
-from src.dataset_config import load_config
+from src.dataset_config import load_config  # noqa: E402
 
 MODEL_NAME = os.getenv("MODEL_NAME", "scoring-model")
 MODEL_ALIAS = os.getenv("MODEL_ALIAS", "champion")
 MODEL_DIR = ROOT / "packaging" / "model"
+TARGET_OPSET = 17
 
 cfg = load_config(ROOT / "dataset.yaml")
-mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000"))
+
+# Le serveur MLflow fait proxy des artefacts S3.
+# Aucun identifiant S3 n'est nécessaire côté client.
+mlflow.set_tracking_uri(
+    os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
+)
 
 client = MlflowClient()
 mv = client.get_model_version_by_alias(MODEL_NAME, MODEL_ALIAS)
-model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/{mv.version}")
 
-print(f"Modèle chargé : {MODEL_NAME}, version {mv.version}")
-print(f"Run ID : {mv.run_id}")
-print(f"Type : {type(model).__name__}")
+model = mlflow.sklearn.load_model(
+    f"models:/{MODEL_NAME}/{mv.version}"
+)
 
+print(
+    f"Loaded models:/{MODEL_NAME}@{MODEL_ALIAS} -> version {mv.version} "
+    f"({type(model).__name__}: "
+    f"{' -> '.join(type(s).__name__ for _, s in model.steps)})"
+)
+
+# Types d'entrée dérivés de dataset.yaml.
 initial_types = [
-    (c, DoubleTensorType([None, 1])) for c in cfg.numeric
+    (c, DoubleTensorType([None, 1]))
+    for c in cfg.numeric
 ] + [
-    (c, StringTensorType([None, 1])) for c in cfg.categorical
+    (c, StringTensorType([None, 1]))
+    for c in cfg.categorical
 ]
 
 
 def onnx_ready(pipeline):
+    """Prépare une copie du pipeline pour une conversion ONNX fidèle."""
     pipeline = copy.deepcopy(pipeline)
+
     pre = next(
-        step for _, step in pipeline.steps
+        step
+        for _, step in pipeline.steps
         if isinstance(step, ColumnTransformer)
     )
 
     if cfg.categorical:
-        pre.named_transformers_["cat"].named_steps["impute"].missing_values = ""
+        # Dans ONNX, les valeurs catégorielles manquantes sont des chaînes vides.
+        pre.named_transformers_["cat"].named_steps[
+            "impute"
+        ].missing_values = ""
 
     if cfg.numeric:
+        # Standardisation float64, conversion float32, puis imputation.
         num = pre.named_transformers_["num"]
         imputer = num.named_steps["impute"]
         scaler = num.named_steps["scale"]
@@ -78,24 +107,30 @@ def onnx_ready(pipeline):
 onnx_model = to_onnx(
     onnx_ready(model),
     initial_types=initial_types,
-    target_opset=17,
+    target_opset=TARGET_OPSET,
     options={"zipmap": False},
 )
 
-logged_threshold = client.get_run(mv.run_id).data.params.get(
-    "decision_threshold"
-)
 
-if logged_threshold is not None:
-    threshold = float(logged_threshold)
-    threshold_source = "param decision_threshold du run"
-else:
+def decision_threshold() -> tuple[float, str]:
+    """Récupère le seuil loggé par le run ou le recalcule."""
+    logged = client.get_run(mv.run_id).data.params.get(
+        "decision_threshold"
+    )
+
+    if logged is not None:
+        return float(logged), "param decision_threshold du run"
+
     k = 1.0
+
     if getattr(model.steps[-1][1], "class_weight", None) == "balanced":
         _, y = cfg.read_xy(ROOT / "data/processed/train.csv")
         k = (y == 0).sum() / (y == 1).sum()
-    threshold = cfg.cost_threshold(float(k))
-    threshold_source = "cfg.cost_threshold (repli)"
+
+    return cfg.cost_threshold(float(k)), "cfg.cost_threshold (repli)"
+
+
+threshold, threshold_source = decision_threshold()
 
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -117,19 +152,25 @@ metadata = {
         "numeric": cfg.numeric,
         "categorical": cfg.categorical,
     },
-    "onnx_opset": 17,
+    "onnx_opset": TARGET_OPSET,
     "onnx_sha256": hashlib.sha256(onnx_bytes).hexdigest(),
     "exported_at": datetime.now(UTC).isoformat(timespec="seconds"),
 }
 
-(MODEL_DIR / "metadata.json").write_text(
+metadata_path = MODEL_DIR / "metadata.json"
+metadata_path.write_text(
     json.dumps(metadata, indent=2, ensure_ascii=False)
 )
 
-print(f"ONNX exporté : {onnx_path}")
-print(f"Taille : {onnx_path.stat().st_size / 1024:.1f} kB")
+size_kb = onnx_path.stat().st_size / 1024
+
 print(
-    f"Entrées : {len(cfg.numeric)} numériques + "
-    f"{len(cfg.categorical)} catégorielles"
+    f"ONNX exported: {size_kb:.1f} kB "
+    f"-> {onnx_path.relative_to(ROOT)}"
 )
-print(f"Seuil : {threshold:.3f} ({threshold_source})")
+
+print(
+    f"Inputs: {len(cfg.numeric)} numeric + "
+    f"{len(cfg.categorical)} categorical "
+    f"· threshold={threshold:.3f} ({threshold_source})"
+)

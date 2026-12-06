@@ -1,84 +1,111 @@
+"""Étape 5 — latence d'inférence : pipeline scikit-learn vs ONNX Runtime.
+
+Usage (racine du repo) : uv run python packaging/app/benchmark.py
+Écrit aussi le tableau dans reports/benchmark.md.
+"""
+
 import json
+import os
+import platform
+import sys
 import time
-import urllib.request
 from pathlib import Path
 
+import mlflow
 import numpy as np
+import onnxruntime as ort
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
-TEST = ROOT / "data/processed/test.csv"
-METADATA = ROOT / "packaging/model/metadata.json"
-RESULTS = ROOT / "packaging/benchmarks/results.json"
-REPORT = ROOT / "reports/benchmark.md"
+sys.path.append(str(ROOT))
+from src.dataset_config import load_config  # noqa: E402
 
-BASE_URL = "http://localhost:3000"
-ITERATIONS = 200
+N = 1000
 
-metadata = json.loads(METADATA.read_text())
-features = metadata["features"]["numeric"] + metadata["features"]["categorical"]
+cfg = load_config(ROOT / "dataset.yaml")
+meta = json.loads((ROOT / "packaging/model/metadata.json").read_text())
+X, _ = cfg.read_xy(ROOT / "data/processed/test.csv")
 
-df = pd.read_csv(TEST)
-records = json.loads(df[features].to_json(orient="records"))
 
-payload = json.dumps({"records": records}).encode("utf-8")
+def onnx_feed(df: pd.DataFrame) -> dict:
+    feed = {c: df[[c]].astype(np.float64).to_numpy() for c in cfg.numeric}
+    feed |= {
+        c: df[[c]].fillna("").astype(str).to_numpy(dtype=object)
+        for c in cfg.categorical
+    }
+    return feed
 
-def predict_bentoml():
-    request = urllib.request.Request(
-        f"{BASE_URL}/predict",
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=60) as response:
-        output = json.loads(response.read())
-    if len(output) != len(records):
-        raise RuntimeError("Nombre de prédictions incorrect")
-    return output
 
-def benchmark(function):
-    for _ in range(20):
-        function()
+def bench(name, fn):
+    for _ in range(10):
+        fn()
 
-    durations = []
-    for _ in range(ITERATIONS):
-        start = time.perf_counter()
-        function()
-        durations.append((time.perf_counter() - start) * 1000)
+    times = []
+    for _ in range(N):
+        t0 = time.perf_counter()
+        fn()
+        times.append((time.perf_counter() - t0) * 1000)
 
+    a = np.array(times)
     return {
-        "P50_ms": round(float(np.percentile(durations, 50)), 4),
-        "P95_ms": round(float(np.percentile(durations, 95)), 4),
-        "P99_ms": round(float(np.percentile(durations, 99)), 4),
+        "name": name,
+        "p50": np.percentile(a, 50),
+        "p95": np.percentile(a, 95),
+        "p99": np.percentile(a, 99),
     }
 
-print(f"Benchmark BentoML : {len(records)} lignes, {ITERATIONS} répétitions")
-bentoml_result = benchmark(predict_bentoml)
 
-results = json.loads(RESULTS.read_text())
-results["bentoml_http"] = bentoml_result
-RESULTS.write_text(json.dumps(results, indent=2))
+mlflow.set_tracking_uri(
+    os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
+)
+sk = mlflow.sklearn.load_model(
+    f"models:/{meta['model_name']}/{meta['model_version']}"
+)
 
-rows = [
-    ("sklearn", results["scikit_learn"]),
-    ("onnx", results["onnx"]),
-    ("bentoml", bentoml_result),
+ox = ort.InferenceSession(
+    str(ROOT / "packaging/model/model.onnx"),
+    providers=["CPUExecutionProvider"],
+)
+
+x1, x100 = X.head(1), X.head(100)
+f1, f100 = onnx_feed(x1), onnx_feed(x100)
+
+results = [
+    bench("sklearn_pipeline", lambda: sk.predict_proba(x1)),
+    bench("onnx_python", lambda: ox.run(None, f1)),
+    bench(f"onnx_batch_{len(x100)}", lambda: ox.run(None, f100)),
 ]
 
-REPORT.parent.mkdir(parents=True, exist_ok=True)
-with REPORT.open("w") as f:
-    f.write("# Benchmark des backends de scoring\n\n")
-    f.write(f"- Dataset : German Credit, {len(records)} lignes\n")
-    f.write("- Mesures : latence en millisecondes\n")
-    f.write("- Scikit-learn et ONNX : mesures précédentes, 200 répétitions\n")
-    f.write("- BentoML : endpoint HTTP, 200 répétitions\n\n")
-    f.write("| Backend | P50 (ms) | P95 (ms) | P99 (ms) |\n")
-    f.write("|---|---:|---:|---:|\n")
-    for name, metrics in rows:
-        f.write(
-            f"| {name} | {metrics['P50_ms']} "
-            f"| {metrics['P95_ms']} | {metrics['P99_ms']} |\n"
-        )
+lines = [
+    f"{'Backend':<20} {'P50':>8} {'P95':>8} {'P99':>8} (ms)"
+]
+lines += [
+    f"{r['name']:<20} {r['p50']:>8.3f} {r['p95']:>8.3f} {r['p99']:>8.3f}"
+    for r in results
+]
 
-print(json.dumps(bentoml_result, indent=2))
-print(f"Rapport créé : {REPORT}")
+print("\n".join(lines))
+
+speedup = results[0]["p50"] / results[1]["p50"]
+print(f"ONNX vs sklearn (P50, 1 row): x{speedup:.1f}")
+
+report = ROOT / "reports" / "benchmark.md"
+report.parent.mkdir(exist_ok=True)
+
+rows = "\n".join(
+    f"| {r['name']} | {r['p50']:.3f} | {r['p95']:.3f} | {r['p99']:.3f} |"
+    for r in results
+)
+
+report.write_text(
+    f"# Benchmark de latence — {cfg.name}, modèle v{meta['model_version']}\n\n"
+    f"{N} appels par backend, après 10 appels de chauffe · "
+    f"{platform.processor() or platform.machine()} · "
+    f"Python {platform.python_version()}\n\n"
+    "| Backend | P50 (ms) | P95 (ms) | P99 (ms) |\n"
+    "|---|---|---|---|\n"
+    f"{rows}\n\n"
+    f"Accélération ONNX vs scikit-learn (P50, 1 ligne) : x{speedup:.1f}\n"
+)
+
+print(f"Report written: {report.relative_to(ROOT)}")

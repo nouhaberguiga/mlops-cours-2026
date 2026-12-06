@@ -1,4 +1,4 @@
-"""Corps de requête construits à partir de dataset.yaml et de vraies lignes de test."""
+"""Corps de requête construits depuis dataset.yaml et les lignes réelles de test.csv."""
 
 import sys
 from pathlib import Path
@@ -7,18 +7,24 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT))
-from src.dataset_config import load_config
+
+from src.dataset_config import load_config  # noqa: E402
 
 cfg = load_config(ROOT / "dataset.yaml")
 
 
 def load_rows(csv: Path = ROOT / "data/processed/test.csv") -> list[dict]:
+    """Charge les features et convertit les NaN en None."""
     df = pd.read_csv(csv)[cfg.features]
     return df.astype(object).where(df.notna(), None).to_dict("records")
 
 
 def complete_rows(rows: list[dict]) -> list[dict]:
-    return [r for r in rows if all(r[c] is not None for c in cfg.numeric)]
+    """Écarte les lignes contenant des valeurs numériques manquantes."""
+    return [
+        row for row in rows
+        if all(row[column] is not None for column in cfg.numeric)
+    ]
 
 
 def v1_body(rows: list[dict]) -> dict:
@@ -27,17 +33,33 @@ def v1_body(rows: list[dict]) -> dict:
 
 def v2_body(rows: list[dict]) -> dict:
     n = len(rows)
+
     inputs = [
-        {"name": c, "shape": [n, 1], "datatype": "FP64", "data": [float(r[c]) for r in rows]}
-        for c in cfg.numeric
+        {
+            "name": column,
+            "shape": [n, 1],
+            "datatype": "FP64",
+            "data": [float(row[column]) for row in rows],
+        }
+        for column in cfg.numeric
     ]
+
     inputs += [
-        {"name": c, "shape": [n, 1], "datatype": "BYTES", "data": [r[c] or "" for r in rows]}
-        for c in cfg.categorical
+        {
+            "name": column,
+            "shape": [n, 1],
+            "datatype": "BYTES",
+            "data": [row[column] or "" for row in rows],
+        }
+        for column in cfg.categorical
     ]
+
     return {"inputs": inputs, "outputs": [{"name": "probabilities"}]}
 
 
 def v2_positive_proba(response: dict) -> list[float]:
-    out = next(o for o in response["outputs"] if o["name"] == "probabilities")
-    return [float(p) for p in out["data"][1::2]]
+    output = next(
+        item for item in response["outputs"]
+        if item["name"] == "probabilities"
+    )
+    return [float(value) for value in output["data"][1::2]]

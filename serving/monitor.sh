@@ -5,22 +5,22 @@ NS=scoring
 SEL="serving.kserve.io/inferenceservice=${ISVC}"
 
 while true; do
-  clear
-  echo "=== $(date +%T) — InferenceService ${NS}/${ISVC} ==="
+    clear
+    echo "=== $(date +%T) — InferenceService ${NS}/${ISVC} ==="
 
-  kubectl get isvc "$ISVC" -n "$NS"
+    kubectl get isvc "$ISVC" -n "$NS"
 
-  echo ""
-  echo "=== Autoscaler KPA ==="
-  kubectl get kpa -n "$NS" -l "$SEL" 2>/dev/null
+    echo
+    echo "=== Autoscaler Knative (KPA) ==="
+    kubectl get kpa -n "$NS" -l "$SEL" 2>/dev/null
 
-  echo ""
-  echo "=== Pods ==="
-  kubectl get pods -n "$NS" -l "$SEL"
+    echo
+    echo "=== Pods ==="
+    kubectl get pods -n "$NS" -l "$SEL"
 
-  echo ""
-  echo "=== CPU / mémoire ==="
-  kubectl top pods -n "$NS" -l "$SEL" --containers 2>/dev/null
+    echo
+    echo "=== CPU / mémoire ==="
+    kubectl top pods -n "$NS" -l "$SEL" --containers 2>/dev/null
 
-  sleep 2
+    sleep 2
 done

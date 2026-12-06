@@ -1,9 +1,10 @@
-"""Test de charge de l'InferenceService — vraies lignes de test.csv."""
+"""Test de charge KServe utilisant de vraies lignes de test.csv."""
 
 import os
 import random
 
 from locust import HttpUser, between, task
+
 from payloads import complete_rows, load_rows, v1_body, v2_body
 
 ISVC_HOST = os.getenv("ISVC_HOST", "")
@@ -12,6 +13,12 @@ V2_MODEL = os.getenv("V2_MODEL", "scoring-model")
 BATCH_SIZE = int(os.getenv("BATCH_SIZE", "1"))
 
 ROWS = load_rows() if API_FORMAT == "v1" else complete_rows(load_rows())
+
+if not ROWS:
+    raise RuntimeError("Aucune ligne exploitable dans data/processed/test.csv")
+
+if BATCH_SIZE < 1:
+    raise ValueError("BATCH_SIZE doit être supérieur ou égal à 1")
 
 
 class PredictUser(HttpUser):
@@ -24,6 +31,7 @@ class PredictUser(HttpUser):
     @task
     def predict(self):
         rows = random.choices(ROWS, k=BATCH_SIZE)
+
         if API_FORMAT == "v2":
             self.client.post(
                 f"/v2/models/{V2_MODEL}/infer",
@@ -31,4 +39,4 @@ class PredictUser(HttpUser):
                 name="/v2/models/[model]/infer",
             )
         else:
-            self.client.post("/predict", json=v1_body(rows))
+            self.client.post("/predict", json=v1_body(rows), name="/predict")

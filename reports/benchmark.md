@@ -1,12 +1,11 @@
-# Benchmark des backends de scoring
+# Benchmark de latence — german-credit, modèle v7
 
-- Dataset : German Credit, 200 lignes
-- Mesures : latence en millisecondes
-- Scikit-learn et ONNX : mesures précédentes, 200 répétitions
-- BentoML : endpoint HTTP, 200 répétitions
+1000 appels par backend, après 10 appels de chauffe · x86_64 · Python 3.12.3
 
 | Backend | P50 (ms) | P95 (ms) | P99 (ms) |
-|---|---:|---:|---:|
-| sklearn | 7.9136 | 19.5773 | 28.8803 |
-| onnx | 0.8501 | 1.4825 | 2.7746 |
-| onnx_bentoml | 13.4607 | 22.8505 | 33.8723 |
+|---|---|---|---|
+| sklearn_pipeline | 4.630 | 5.747 | 6.899 |
+| onnx_python | 0.103 | 0.131 | 0.204 |
+| onnx_batch_100 | 0.397 | 0.469 | 0.678 |
+
+Accélération ONNX vs scikit-learn (P50, 1 ligne) : x44.8

@@ -5,26 +5,20 @@ metadata:
   namespace: scoring
   annotations:
     serving.kserve.io/deploymentMode: Knative
-    serving.kserve.io/enable-tag-routing: "true"
-    autoscaling.knative.dev/window: "60s"
-    autoscaling.knative.dev/scale-down-delay: "30s"
 spec:
   predictor:
     minReplicas: 1
     maxReplicas: 5
-    scaleMetric: rps
-    scaleTarget: 200
-    canaryTrafficPercent: 10
     containers:
       - name: kserve-container
-        image: localhost:5001/scoring-api:2.0.1
+        image: localhost:5001/scoring-api:2.0.0
         imagePullPolicy: IfNotPresent
         ports:
           - containerPort: 8000
             protocol: TCP
         resources:
           requests:
-            cpu: "200m"
+            cpu: "100m"
             memory: "256Mi"
           limits:
             cpu: "1"

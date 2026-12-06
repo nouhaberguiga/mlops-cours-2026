@@ -1,90 +1,119 @@
-# Rapport — Lab 5 : serving avec KServe
+# Rapport — Lab 5 : Serving avec KServe
 
-Binôme : TODO · Dataset : german-credit · Modèle : `scoring-model` v9
-Seuil de décision servi : 0.3182
+Binôme : non renseigné  
+Dataset : german-credit  
+Modèle : `scoring-model`, MLflow version `7`  
+Seuil de décision servi : `0.3182`  
+Date : 1 décembre 2026
 
 ## 1. Résumé
 
-L'API de scoring a été déployée avec KServe en mode Knative, à partir de l'image Docker `localhost:5001/scoring-api:2.0.0`. L'accès aux prédictions est assuré par la passerelle Kourier sur le port 30080.
+Le modèle de scoring a été déployé avec KServe dans un InferenceService
+nommé `scoring-model`, en mode Knative, accessible via Kourier sur
+`http://localhost:30080`.
 
-L'autoscaling Knative est configuré entre 0 et 5 pods, avec une cible de 200 requêtes/s, une fenêtre de 60 secondes et un délai de scale-down de 30 secondes. Le déploiement Canary a permis de tester la version 2.0.0 à 10 % du trafic, puis de la promouvoir à 100 %.
+L'autoscaling Knative KPA a été configuré avec un maximum de cinq réplicas.
+Le déploiement Canary a permis de tester la version API 2.0.0 avec une
+répartition de 90/10, avant sa promotion. La version finale utilise
+l'image Docker 2.0.2, qui corrige le port d'écoute attendu par Knative.
 
 ## 2. Benchmark de latence
 
-Résultats Locust sur l'endpoint POST `/predict`.
+Les mesures proviennent des fichiers CSV générés par Locust.
+Les tests portent sur les requêtes POST `/predict`.
 
 | Run | Requêtes | RPS | P50 (ms) | P95 (ms) | P99 (ms) | Erreurs (%) |
 |---|---:|---:|---:|---:|---:|---:|
-| run_100_final | 16093 | 137.23 | 420 | 1200 | 2100 | 0.07 |
-| run_500_final | 23797 | 133.06 | 3200 | 6200 | 7100 | 0.46 |
-| run_1000_final | 9992 | 50.61 | 11000 | 60000 | 67000 | 4.10 |
+| run_100 | 54489 | 919.8 | 64 | 120 | 140 | 0.00 |
+| run_500 | 104034 | 864.5 | 350 | 470 | 550 | 0.00 |
+| run_1000 | 104825 | 851.2 | 830 | 1100 | 1100 | 0.00 |
 
-Point de saturation :
+### Analyse des résultats
 
-À 100 utilisateurs, le débit maximal observé est de 137.23 requêtes/s avec une latence P95 de 1.2 seconde. À 500 utilisateurs, le débit reste proche, mais la latence augmente fortement. À 1000 utilisateurs, le débit tombe à 50.61 requêtes/s et le P95 atteint 60 secondes. Ces résultats montrent une saturation importante à forte concurrence.
+Le débit maximal observé est de 919.8 requêtes/s lors du test à 100
+utilisateurs. Lorsque la charge augmente, le débit reste relativement
+stable, mais la latence augmente fortement.
 
-Le débit maximal observé parmi ces trois tests est de 137.23 requêtes/s.
+Le P99 passe de 140 ms à 100 utilisateurs à 1100 ms à 1000 utilisateurs.
+Cela indique une dégradation des temps de réponse sous forte charge.
+Le débit semble plafonner autour de 850 à 920 requêtes/s.
 
-### Résultats détaillés des tests de charge
-
-| Run | Requêtes | Échecs | Requêtes/s | Latence moyenne (ms) | P95 (ms) | Taux d'échec (%) |
-|---|---:|---:|---:|---:|---:|---:|
-| run_100 | 16093 | 11 | 137.23 | 508.67 | 1200 | 0.07 |
-| run_500 | 23797 | 109 | 133.06 | 3396.96 | 6200 | 0.46 |
-| run_1000 | 9992 | 410 | 50.61 | 17713.26 | 60000 | 4.10 |
+Les fichiers CSV affichent un taux d'erreur de 0 % pour les trois runs.
 
 ## 3. Scale-up observé
 
-| Run | Pods (max observé) | CPU moyen par pod | Temps pour atteindre ce nombre de pods | Requêtes/s | Latence moyenne (ms) | P95 (ms) |
-|---|---:|---:|---:|---:|---:|---:|
-| run_100 | Non mesuré | Non mesuré | Non mesuré | 137.23 | 508.67 | 1200 |
-| run_500 | Non mesuré | Non mesuré | Non mesuré | 133.06 | 3396.96 | 6200 |
-| run_1000 | Non mesuré | Non mesuré | Non mesuré | 50.61 | 17713.26 | 60000 |
+L'autoscaling utilisé est le Knative Pod Autoscaler (KPA).
 
-Configuration de l'autoscaler :
-- MinReplicas : 0 (configuration initiale autoscaling).
-- MaxReplicas : 5.
-- Métrique : RPS.
-- Cible : 200 requêtes/s.
-- Fenêtre : 60 secondes.
-- Scale-down delay : 30 secondes.
-- Ressources demandées : 200m CPU et 256Mi mémoire par pod.
-- Limites : 1 CPU et 512Mi mémoire par pod.
+Configuration observée :
+- Nombre minimum de réplicas : 1.
+- Nombre maximum de réplicas : 5.
+- Métrique de scaling : concurrence.
+- Cible de concurrence configurée : 10.
+- Pourcentage de cible : 70 %.
 
-Scale-to-zero : délai exact non mesuré.
-Démarrage à froid : durée exacte non mesurée.
+Pendant les observations précédentes, le nombre de pods a augmenté de
+2 à 5, puis a diminué jusqu'à 1 après la réduction du trafic.
 
-## 4. Analyse canary
+| Observation | Pods |
+|---|---:|
+| Nombre initial observé | 2 |
+| Maximum observé | 5 |
+| Nombre après réduction de charge | 1 |
 
-La nouvelle version 2.0.0 a été déployée avec `canaryTrafficPercent: 10`, l'ancienne version conservant 90 % du trafic.
+Les mesures détaillées du CPU moyen par pod et du temps exact de scale-up
+n'ont pas été conservées.
 
-Les routes dédiées ont été vérifiées :
-- `latest-${ISVC_HOST}` : HTTP 200, version 2.0.0, modèle 9.
-- `prev-${ISVC_HOST}` : HTTP 200, ancienne version 1.0.0.
+### Scale-to-zero et démarrage à froid
 
-Le comptage automatisé des versions sur 200 requêtes n'a pas permis de confirmer précisément le ratio 90/10 : l'ancienne API ne renvoie pas le champ `api_version` dans `/metadata`. Le comptage a donc affiché seulement les réponses v2 identifiées.
+Le scale-to-zero n'a pas été validé expérimentalement dans cette
+configuration : `minReplicas` est resté à 1 pour maintenir le service
+disponible pendant les tests et le déploiement Canary.
 
-Décision : promotion de la version 2.0.0 à 100 % après vérification de l'accessibilité des deux versions. L'état final de l'InferenceService était `READY=True`, `LATEST=100` et la révision active `scoring-model-predictor-00003`.
+Le délai de démarrage à froid n'a donc pas été mesuré.
+
+## 4. Analyse Canary
+
+La version API 2.0.0 a été déployée comme nouvelle révision de
+l'InferenceService `scoring-model`.
+
+La répartition configurée était :
+- Version 1.0.0 : 90 %.
+- Version 2.0.0 : 10 %.
+
+Sur un échantillon de 1000 requêtes, la répartition observée était :
+- Version 1.0.0 : 899 requêtes, soit 89.9 %.
+- Version 2.0.0 : 101 requêtes, soit 10.1 %.
+
+Cette répartition est cohérente avec la configuration 90/10.
+
+La version 2.0.0 a ensuite été promue à 100 %. Une correction technique
+du port d'écoute a conduit à construire l'image 2.0.2. La révision finale
+`scoring-model-predictor-00005` utilise cette image et reçoit 100 % du trafic.
+
+Les tests finaux de `/health`, `/version`, `/metadata` et `/predict`
+ont réussi via Kourier.
 
 ## 5. Points d'amélioration
 
-- Augmenter ou ajuster la capacité maximale des réplicas après des tests sur une machine disposant de davantage de ressources.
-- Réévaluer la cible de 200 requêtes/s en fonction de la capacité réelle de chaque pod.
-- Optimiser le temps de réponse de l'API et le traitement ONNX.
-- Envisager le batching pour améliorer le débit.
-- Collecter systématiquement le nombre de pods, le CPU, la mémoire et les délais de scale-up pendant les benchmarks.
-- Améliorer le monitoring et vérifier les erreurs HTTP pendant les tests de charge.
+- Mesurer précisément le CPU et la mémoire pendant chaque benchmark.
+- Enregistrer le nombre de pods et le temps de scale-up pour chaque run.
+- Réaliser un test dédié au scale-to-zero et mesurer le démarrage à froid.
+- Comparer les métriques de concurrence et de RPS pour choisir la stratégie
+  d'autoscaling la plus adaptée.
+- Étudier l'augmentation des ressources ou l'optimisation du traitement
+  lorsque la charge dépasse 500 utilisateurs.
+- Réaliser plusieurs répétitions de chaque benchmark pour comparer
+  les résultats et réduire l'effet des variations ponctuelles.
 
-## 6. Comparatif des serveurs et bonus batch (optionnel)
+## 6. Conclusion
 
-Les serveurs BentoML et Triton ainsi que le test batch ne sont pas inclus dans les mesures réalisées. Aucun résultat n'est inventé.
+Le Lab 5 a permis de déployer le modèle de scoring avec KServe et Knative,
+de tester son comportement sous différentes charges et de mettre en place
+un déploiement Canary.
 
-| Serveur | Protocole | P50 (ms) | P95 (ms) | P99 (ms) | Image | Mémoire du pod |
-|---|---|---|---|---|---|---|
-| FastAPI + ONNX Runtime (`scoring-model`) | `/predict` (version non confirmée) | 420* | 1200* | 2100* | Non confirmée | Non mesurée |
-| BentoML + scikit-learn | Non testé | — | — | — | — | — |
-| Triton + ONNX Runtime | Non testé | — | — | — | — | — |
+Le service final est opérationnel, avec une révision Ready et 100 % du
+trafic dirigé vers l'image 2.0.2. Les tests de prédiction et les contrôles
+principaux de déploiement ont réussi.
 
-*Valeurs issues du benchmark final à 100 utilisateurs ; elles ne permettent pas d'identifier à elles seules la version de l'image testée.
-
-Bonus batch : non testé.
+Le scale-to-zero et certaines mesures détaillées de monitoring restent
+des améliorations possibles.
