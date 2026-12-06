@@ -1,5 +1,0 @@
-ModelScan 0.8.8
-Status: ONNX format not supported; file skipped.
-Independent ONNX structural validation:
-No issues found
-Validation: onnx.checker.check_model passed.

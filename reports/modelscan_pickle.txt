@@ -1,4 +1,0 @@
-ModelScan 0.8.8 — Pickle de démonstration
-Scanned: suspicious.pkl
-CRITICAL: 1
-Issue: Use of unsafe operator 'eval' from module 'builtins'
