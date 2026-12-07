@@ -24,21 +24,11 @@ X, _ = cfg.read_xy(ROOT / "data/processed/test.csv")
 
 mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000"))
 
-skm = mlflow.sklearn.load_model(
-    f"models:/{meta['model_name']}/{meta['model_version']}"
-)
-sess = ort.InferenceSession(
-    str(ROOT / "packaging/model/model.onnx")
-)
+skm = mlflow.sklearn.load_model(f"models:/{meta['model_name']}/{meta['model_version']}")
+sess = ort.InferenceSession(str(ROOT / "packaging/model/model.onnx"))
 
-feed = {
-    c: X[[c]].astype(np.float64).to_numpy()
-    for c in cfg.numeric
-}
-feed |= {
-    c: X[[c]].fillna("").astype(str).to_numpy(dtype=object)
-    for c in cfg.categorical
-}
+feed = {c: X[[c]].astype(np.float64).to_numpy() for c in cfg.numeric}
+feed |= {c: X[[c]].fillna("").astype(str).to_numpy(dtype=object) for c in cfg.categorical}
 
 p1 = skm.predict_proba(X)[:, 1]
 p2 = sess.run(["probabilities"], feed)[0][:, 1]

@@ -21,28 +21,16 @@ from src.dataset_config import load_config  # noqa: E402
 
 API_VERSION = "1.0.0"
 MAX_BATCH = int(os.getenv("MAX_BATCH", "1000"))
-MODEL_PATH = Path(
-    os.getenv("MODEL_PATH", ROOT / "packaging" / "model" / "model.onnx")
-)
+MODEL_PATH = Path(os.getenv("MODEL_PATH", ROOT / "packaging" / "model" / "model.onnx"))
 
 cfg = load_config(os.getenv("DATASET_CONFIG", ROOT / "dataset.yaml"))
 
-session = ort.InferenceSession(
-    str(MODEL_PATH),
-    providers=["CPUExecutionProvider"]
-)
+session = ort.InferenceSession(str(MODEL_PATH), providers=["CPUExecutionProvider"])
 
 meta_path = MODEL_PATH.with_name("metadata.json")
-metadata: dict[str, Any] = (
-    json.loads(meta_path.read_text()) if meta_path.exists() else {}
-)
+metadata: dict[str, Any] = json.loads(meta_path.read_text()) if meta_path.exists() else {}
 
-THRESHOLD = float(
-    os.getenv(
-        "DECISION_THRESHOLD",
-        metadata.get("threshold", cfg.cost_threshold())
-    )
-)
+THRESHOLD = float(os.getenv("DECISION_THRESHOLD", metadata.get("threshold", cfg.cost_threshold())))
 
 MODEL_VERSION = str(metadata.get("model_version", "unknown"))
 
@@ -68,11 +56,7 @@ Instance = create_model(
 
 
 class PredictRequest(BaseModel):
-    instances: list[Instance] = Field(
-        ...,
-        min_length=1,
-        max_length=MAX_BATCH
-    )
+    instances: list[Instance] = Field(..., min_length=1, max_length=MAX_BATCH)
 
 
 class Prediction(BaseModel):
@@ -87,24 +71,15 @@ class PredictResponse(BaseModel):
     predictions: list[Prediction]
 
 
-app = FastAPI(
-    title=f"Scoring API — {cfg.name}",
-    version=API_VERSION
-)
+app = FastAPI(title=f"Scoring API — {cfg.name}", version=API_VERSION)
 
 
 def score(rows: list[dict[str, Any]]) -> np.ndarray:
     """Calcule la probabilité de la classe positive pour chaque demande."""
 
-    feed = {
-        c: np.array([[r[c]] for r in rows], dtype=np.float64)
-        for c in cfg.numeric
-    }
+    feed = {c: np.array([[r[c]] for r in rows], dtype=np.float64) for c in cfg.numeric}
 
-    feed |= {
-        c: np.array([[r[c] or ""] for r in rows], dtype=object)
-        for c in cfg.categorical
-    }
+    feed |= {c: np.array([[r[c] or ""] for r in rows], dtype=object) for c in cfg.categorical}
 
     (proba,) = session.run(["probabilities"], feed)
 
@@ -113,10 +88,12 @@ def score(rows: list[dict[str, Any]]) -> np.ndarray:
 
 @app.get("/health")
 def health():
-    return {
-        "status": "ok",
-        "model_loaded": True
-    }
+    return {"status": "ok", "model_loaded": True}
+
+
+@app.get("/version")
+def get_version():
+    return {"version": API_VERSION, "model_version": MODEL_VERSION}
 
 
 @app.get("/metadata")
@@ -127,22 +104,15 @@ def get_metadata():
         "target": cfg.target,
         "positive_class": str(cfg.positive_class),
         "threshold": THRESHOLD,
-        "features": {
-            "numeric": cfg.numeric,
-            "categorical": cfg.categorical
-        },
-        "model": {
-            k: metadata.get(k) for k in MODEL_KEYS
-        }
+        "features": {"numeric": cfg.numeric, "categorical": cfg.categorical},
+        "model": {k: metadata.get(k) for k in MODEL_KEYS},
     }
 
 
 @app.post("/predict", response_model=PredictResponse)
 def predict(req: PredictRequest):
     try:
-        proba = score([
-            i.model_dump() for i in req.instances
-        ])
+        proba = score([i.model_dump() for i in req.instances])
     except Exception as e:
         raise HTTPException(500, str(e)) from e
 
@@ -151,10 +121,6 @@ def predict(req: PredictRequest):
         positive_class=str(cfg.positive_class),
         threshold=THRESHOLD,
         predictions=[
-            Prediction(
-                probability=float(p),
-                prediction=int(p >= THRESHOLD)
-            )
-            for p in proba
-        ]
+            Prediction(probability=float(p), prediction=int(p >= THRESHOLD)) for p in proba
+        ],
     )

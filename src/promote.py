@@ -1,4 +1,3 @@
-
 # Fichier : src/promote.py
 """Enregistre un run dans le Model Registry et le promeut avec des alias MLflow.
 
@@ -41,7 +40,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--filter",
         default="",
-        help='filtre MLflow sur les runs candidats, ex. "tags.launched_by = \'dvc\'"',
+        help="filtre MLflow sur les runs candidats, ex. \"tags.launched_by = 'dvc'\"",
     )
     return parser.parse_args()
 
@@ -60,13 +59,9 @@ def find_run(
     exp = client.get_experiment_by_name(EXPERIMENT)
 
     if exp is None:
-        raise SystemExit(
-            f"Expérience « {EXPERIMENT} » introuvable : lancez d'abord src.train"
-        )
+        raise SystemExit(f"Expérience « {EXPERIMENT} » introuvable : lancez d'abord src.train")
 
-    filters = ["attributes.status = 'FINISHED'"] + (
-        [extra_filter] if extra_filter else []
-    )
+    filters = ["attributes.status = 'FINISHED'"] + ([extra_filter] if extra_filter else [])
 
     runs = client.search_runs(
         [exp.experiment_id],
@@ -79,9 +74,7 @@ def find_run(
     )
 
     if not runs or metric not in runs[0].data.metrics:
-        raise SystemExit(
-            f"Aucun run avec la métrique « {metric} » ({' and '.join(filters)})"
-        )
+        raise SystemExit(f"Aucun run avec la métrique « {metric} » ({' and '.join(filters)})")
 
     return runs[0]
 
@@ -94,13 +87,9 @@ def main() -> None:
     threshold = cfg.promotion_threshold
 
     if metric not in HIGHER_IS_BETTER:
-        raise SystemExit(
-            f"metrics.primary doit être l'une de {sorted(HIGHER_IS_BETTER)}"
-        )
+        raise SystemExit(f"metrics.primary doit être l'une de {sorted(HIGHER_IS_BETTER)}")
 
-    mlflow.set_tracking_uri(
-        os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
-    )
+    mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000"))
 
     client = MlflowClient()
 
@@ -127,10 +116,7 @@ def main() -> None:
 
         version = mv.version
 
-        print(
-            f"Run {run.info.run_name} enregistré : "
-            f"{MODEL_NAME} version {version}"
-        )
+        print(f"Run {run.info.run_name} enregistré : {MODEL_NAME} version {version}")
 
     passed = score >= threshold
 
@@ -154,10 +140,7 @@ def main() -> None:
         version,
     )
 
-    print(
-        f"  @challenger -> version {version} "
-        f"({metric} = {score:.4f})"
-    )
+    print(f"  @challenger -> version {version} ({metric} = {score:.4f})")
 
     if passed:
         client.set_registered_model_alias(
@@ -166,10 +149,7 @@ def main() -> None:
             version,
         )
 
-        print(
-            f"  @champion   -> version {version} "
-            f"({metric} >= seuil {threshold})"
-        )
+        print(f"  @champion   -> version {version} ({metric} >= seuil {threshold})")
 
     else:
         try:
@@ -181,10 +161,7 @@ def main() -> None:
         except mlflow.exceptions.MlflowException:
             current = "aucun"
 
-        print(
-            f"  champion inchangé (version {current}) : "
-            f"{metric} < seuil {threshold}"
-        )
+        print(f"  champion inchangé (version {current}) : {metric} < seuil {threshold}")
 
 
 if __name__ == "__main__":

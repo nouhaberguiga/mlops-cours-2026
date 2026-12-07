@@ -21,10 +21,7 @@ def load_rows(csv: Path = ROOT / "data/processed/test.csv") -> list[dict]:
 
 def complete_rows(rows: list[dict]) -> list[dict]:
     """Écarte les lignes contenant des valeurs numériques manquantes."""
-    return [
-        row for row in rows
-        if all(row[column] is not None for column in cfg.numeric)
-    ]
+    return [row for row in rows if all(row[column] is not None for column in cfg.numeric)]
 
 
 def v1_body(rows: list[dict]) -> dict:
@@ -58,8 +55,5 @@ def v2_body(rows: list[dict]) -> dict:
 
 
 def v2_positive_proba(response: dict) -> list[float]:
-    output = next(
-        item for item in response["outputs"]
-        if item["name"] == "probabilities"
-    )
+    output = next(item for item in response["outputs"] if item["name"] == "probabilities")
     return [float(value) for value in output["data"][1::2]]

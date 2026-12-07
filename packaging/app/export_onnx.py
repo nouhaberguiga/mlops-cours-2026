@@ -38,16 +38,12 @@ cfg = load_config(ROOT / "dataset.yaml")
 
 # Le serveur MLflow fait proxy des artefacts S3.
 # Aucun identifiant S3 n'est nécessaire côté client.
-mlflow.set_tracking_uri(
-    os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
-)
+mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000"))
 
 client = MlflowClient()
 mv = client.get_model_version_by_alias(MODEL_NAME, MODEL_ALIAS)
 
-model = mlflow.sklearn.load_model(
-    f"models:/{MODEL_NAME}/{mv.version}"
-)
+model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/{mv.version}")
 
 print(
     f"Loaded models:/{MODEL_NAME}@{MODEL_ALIAS} -> version {mv.version} "
@@ -56,12 +52,8 @@ print(
 )
 
 # Types d'entrée dérivés de dataset.yaml.
-initial_types = [
-    (c, DoubleTensorType([None, 1]))
-    for c in cfg.numeric
-] + [
-    (c, StringTensorType([None, 1]))
-    for c in cfg.categorical
+initial_types = [(c, DoubleTensorType([None, 1])) for c in cfg.numeric] + [
+    (c, StringTensorType([None, 1])) for c in cfg.categorical
 ]
 
 
@@ -69,17 +61,11 @@ def onnx_ready(pipeline):
     """Prépare une copie du pipeline pour une conversion ONNX fidèle."""
     pipeline = copy.deepcopy(pipeline)
 
-    pre = next(
-        step
-        for _, step in pipeline.steps
-        if isinstance(step, ColumnTransformer)
-    )
+    pre = next(step for _, step in pipeline.steps if isinstance(step, ColumnTransformer))
 
     if cfg.categorical:
         # Dans ONNX, les valeurs catégorielles manquantes sont des chaînes vides.
-        pre.named_transformers_["cat"].named_steps[
-            "impute"
-        ].missing_values = ""
+        pre.named_transformers_["cat"].named_steps["impute"].missing_values = ""
 
     if cfg.numeric:
         # Standardisation float64, conversion float32, puis imputation.
@@ -87,13 +73,9 @@ def onnx_ready(pipeline):
         imputer = num.named_steps["impute"]
         scaler = num.named_steps["scale"]
 
-        imputer.statistics_ = (
-            imputer.statistics_ - scaler.mean_
-        ) / scaler.scale_
+        imputer.statistics_ = (imputer.statistics_ - scaler.mean_) / scaler.scale_
 
-        to_float32 = CastTransformer(
-            dtype=np.float32
-        ).fit(np.zeros((1, len(cfg.numeric))))
+        to_float32 = CastTransformer(dtype=np.float32).fit(np.zeros((1, len(cfg.numeric))))
 
         num.steps = [
             ("scale", scaler),
@@ -114,9 +96,7 @@ onnx_model = to_onnx(
 
 def decision_threshold() -> tuple[float, str]:
     """Récupère le seuil loggé par le run ou le recalcule."""
-    logged = client.get_run(mv.run_id).data.params.get(
-        "decision_threshold"
-    )
+    logged = client.get_run(mv.run_id).data.params.get("decision_threshold")
 
     if logged is not None:
         return float(logged), "param decision_threshold du run"
@@ -158,16 +138,11 @@ metadata = {
 }
 
 metadata_path = MODEL_DIR / "metadata.json"
-metadata_path.write_text(
-    json.dumps(metadata, indent=2, ensure_ascii=False)
-)
+metadata_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False))
 
 size_kb = onnx_path.stat().st_size / 1024
 
-print(
-    f"ONNX exported: {size_kb:.1f} kB "
-    f"-> {onnx_path.relative_to(ROOT)}"
-)
+print(f"ONNX exported: {size_kb:.1f} kB -> {onnx_path.relative_to(ROOT)}")
 
 print(
     f"Inputs: {len(cfg.numeric)} numeric + "
