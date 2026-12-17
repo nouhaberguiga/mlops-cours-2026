@@ -31,9 +31,7 @@ def execute(module: str, args, workdir: Path, env: dict | None = None) -> None:
     """Exécute python -m <module> dans le dossier temporaire."""
     shutil.copyfile(ROOT / "params.yaml", workdir / "params.yaml")
     run_env = {**os.environ, **(env or {})}
-    run_env["PYTHONPATH"] = os.pathsep.join(
-        filter(None, [str(ROOT), os.getenv("PYTHONPATH")])
-    )
+    run_env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ROOT), os.getenv("PYTHONPATH")]))
     config = Path(os.getenv("DATASET_CONFIG", ROOT / "dataset.yaml")).resolve()
     run_env["DATASET_CONFIG"] = str(config)
 
@@ -83,9 +81,7 @@ def pull(workspace: str, work: Path) -> None:
     if bucket not in [b["Name"] for b in s3.list_buckets()["Buckets"]]:
         s3.create_bucket(Bucket=bucket)
 
-    for page in s3.get_paginator("list_objects_v2").paginate(
-        Bucket=bucket, Prefix=f"{prefix}/"
-    ):
+    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=f"{prefix}/"):
         for obj in page.get("Contents", []):
             target = work / obj["Key"].removeprefix(f"{prefix}/")
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -95,19 +91,13 @@ def pull(workspace: str, work: Path) -> None:
 def snapshot(work: Path) -> dict[Path, int]:
     """Repère les fichiers de sortie et leur date de modification."""
     return {
-        p: p.stat().st_mtime_ns
-        for d in OUTPUT_DIRS
-        for p in (work / d).rglob("*")
-        if p.is_file()
+        p: p.stat().st_mtime_ns for d in OUTPUT_DIRS for p in (work / d).rglob("*") if p.is_file()
     }
 
 
 def push(work: Path, workspace: str, before: dict[Path, int]) -> None:
     """Publie les fichiers créés ou modifiés."""
-    changed = [
-        p for p, mtime in snapshot(work).items()
-        if before.get(p) != mtime
-    ]
+    changed = [p for p, mtime in snapshot(work).items() if before.get(p) != mtime]
 
     if workspace.startswith("s3://"):
         s3, bucket, prefix = _s3(workspace)
@@ -134,14 +124,10 @@ def xcom_summary(work: Path) -> dict:
     summary = {}
 
     if (work / MODEL_DIR / "MLmodel").exists():
-        summary["mlflow_run_id"] = Model.load(
-            work / MODEL_DIR
-        ).metadata["mlflow_run_id"]
+        summary["mlflow_run_id"] = Model.load(work / MODEL_DIR).metadata["mlflow_run_id"]
 
     if (work / METRICS_FILE).exists():
-        summary["metrics"] = json.loads(
-            (work / METRICS_FILE).read_text()
-        )
+        summary["metrics"] = json.loads((work / METRICS_FILE).read_text())
 
     return summary
 

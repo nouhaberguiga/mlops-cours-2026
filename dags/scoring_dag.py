@@ -18,23 +18,17 @@ ENV = {
     "AWS_DEFAULT_REGION": "us-east-1",
 }
 
-S3_CREDENTIALS = k8s.V1EnvFromSource(
-    secret_ref=k8s.V1SecretEnvSource(name="s3-credentials")
-)
+S3_CREDENTIALS = k8s.V1EnvFromSource(secret_ref=k8s.V1SecretEnvSource(name="s3-credentials"))
 
 
-def stage(task_id: str, module: str, *args: str,
-          xcom=False, memory="1Gi", retries=0):
+def stage(task_id: str, module: str, *args: str, xcom=False, memory="1Gi", retries=0):
     return KubernetesPodOperator(
         task_id=task_id,
         name=f"scoring-{task_id}",
         namespace="airflow",
         image=IMAGE,
         image_pull_policy="Always",
-        cmds=[
-            "python", "-m", "pipelines.stage",
-            module, "--workspace", WORKSPACE
-        ],
+        cmds=["python", "-m", "pipelines.stage", module, "--workspace", WORKSPACE],
         arguments=[*(["--xcom"] if xcom else []), "--", *args],
         env_vars=ENV,
         env_from=[S3_CREDENTIALS],

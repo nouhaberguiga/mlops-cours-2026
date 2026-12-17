@@ -19,9 +19,14 @@ WORKDIR /app
 
 COPY --from=builder /deps /deps
 
+
+ARG VERSION=1.0.0
+ARG MODEL_VERSION=unknown
+
 ENV PYTHONPATH=/deps \
     PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    APP_VERSION=${VERSION}
 
 # Configuration et code nécessaires
 COPY dataset.yaml ./
@@ -39,8 +44,6 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --start-interval=2s \
     CMD ["python", "-c", \
          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
 
-ARG VERSION=1.0.0
-ARG MODEL_VERSION=unknown
 
 LABEL org.opencontainers.image.title="scoring-api" \
       org.opencontainers.image.version="${VERSION}" \

@@ -18,9 +18,7 @@ METRICS_FILE = Path("reports/metrics.json")
 def main() -> None:
     cfg = load_config()
 
-    params = yaml.safe_load(
-        Path("params.yaml").read_text(encoding="utf-8")
-    )
+    params = yaml.safe_load(Path("params.yaml").read_text(encoding="utf-8"))
 
     train_params = params["train"]
 
