@@ -17,6 +17,7 @@ from kfp.dsl import (
 )
 
 PIPELINE_IMAGE = "localhost:5001/scoring-pipeline:1.2.0"
+MLFLOW_URI = "http://mlflow.mlflow:5000"  # service MLflow vu depuis le cluster
 DRIFT = yaml.safe_load(Path("params.yaml").read_text(encoding="utf-8"))["drift"]
 
 
@@ -239,7 +240,7 @@ def register_model(
     ),
 )
 def scoring_pipeline(
-    mlflow_uri: str = "http://mlflow.mlflow:5000",
+    mlflow_uri: str = MLFLOW_URI,
     ks_alpha: float = DRIFT["ks_alpha"],
     psi_threshold: float = DRIFT["psi_threshold"],
     drift_share: float = DRIFT["drift_share"],

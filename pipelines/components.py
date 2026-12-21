@@ -1,6 +1,7 @@
 """Composants KFP partagés par les orchestrateurs."""
 
 from pipelines.scoring_pipeline import (
+    MLFLOW_URI,
     PIPELINE_IMAGE,
     detect_drift,
     evaluate_model,
@@ -13,6 +14,7 @@ from pipelines.scoring_pipeline import (
 )
 
 __all__ = [
+    "MLFLOW_URI",
     "PIPELINE_IMAGE",
     "ingest_data",
     "validate_data",
