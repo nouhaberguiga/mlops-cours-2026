@@ -101,6 +101,7 @@ def api(mini_model):
 
     patch = pytest.MonkeyPatch()
     patch.setenv("MODEL_PATH", str(mini_model))  # lu par serve.py à l'import
+    patch.setenv("APP_VERSION", "9.9.9")
     patch.delenv("DECISION_THRESHOLD", raising=False)
     sys.modules.pop("app.serve", None)
     serve = importlib.import_module("app.serve")

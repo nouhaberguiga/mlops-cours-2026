@@ -19,10 +19,10 @@ def test_health(api):
 
 def test_metadata_et_version(api, contract):
     meta = api.get("/metadata").json()
-    assert meta["api_version"] == "1.0.0"
+    assert meta["api_version"] == "9.9.9"  # APP_VERSION, posée au build de l'image
     assert meta["threshold"] == 0.4
     assert meta["features"] == {"numeric": contract.numeric, "categorical": contract.categorical}
-    assert api.get("/version").json() == {"version": "1.0.0", "model_version": "test"}
+    assert api.get("/version").json() == {"version": "9.9.9", "model_version": "test"}
 
 
 def test_predict_coherent_avec_le_seuil(api, contract):
