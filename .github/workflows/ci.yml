@@ -6,7 +6,7 @@ name: CI scoring
 
 on:  # yamllint disable-line rule:truthy
   push:
-    branches: [main]
+    branches: [main, integration/lab6]
     paths:
       - "src/**"
       - "packaging/**"
@@ -139,7 +139,7 @@ jobs:
   deploy-staging:
     name: Déployer en staging (commit GitOps)
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && contains(fromJSON('["main", "integration/lab6"]'), github.ref_name)
     runs-on: ubuntu-latest
     permissions:
       contents: write  # pousser le commit du nouveau tag
@@ -149,12 +149,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7  # v10.2.0
       - name: Nouveau tag dans k8s/overlays/staging (Argo CD fera le reste)
         env:
           IMAGE: ${{ needs.build.outputs.image }}
           TAG: ${{ needs.build.outputs.tag }}
+          GITOPS_BRANCH: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
