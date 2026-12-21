@@ -27,7 +27,5 @@ class PredictUser(HttpUser):
         self.client.post(
             "/predict",
             json={"instances": [random.choice(ROWS)]},
-            headers={
-                "Host": "scoring-model-predictor.scoring.example.com"
-            }
+            headers={"Host": "scoring-model-predictor.scoring.example.com"},
         )

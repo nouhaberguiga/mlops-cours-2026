@@ -2,13 +2,12 @@
 
 from pathlib import Path
 
+import kfp.kubernetes as kubernetes
 import yaml
 from kfp import compiler, dsl
-import kfp.kubernetes as kubernetes
 from kfp.dsl import (
     HTML,
     Artifact,
-    ClassificationMetrics,
     Dataset,
     Input,
     Markdown,
@@ -17,8 +16,8 @@ from kfp.dsl import (
     Output,
 )
 
-
 PIPELINE_IMAGE = "localhost:5001/scoring-pipeline:1.2.0"
+MLFLOW_URI = "http://mlflow.mlflow:5000"  # service MLflow vu depuis le cluster
 DRIFT = yaml.safe_load(Path("params.yaml").read_text(encoding="utf-8"))["drift"]
 
 
@@ -123,10 +122,10 @@ def train_model(
     mlflow_uri: str,
     kfp_run_id: str,
 ):
-    import os
 
     from mlflow import MlflowClient
     from mlflow.models import Model as MLflowModel
+
     from pipelines.stage import run_stage
 
     run_stage(
@@ -215,6 +214,7 @@ def register_model(
     from pathlib import Path
 
     from mlflow.models import Model as MLflowModel
+
     from pipelines.stage import run_stage
 
     run_id = MLflowModel.load(model.path).metadata["mlflow_run_id"]
@@ -234,10 +234,13 @@ def register_model(
 
 @dsl.pipeline(
     name="scoring-pipeline",
-    description="Pipeline de scoring crédit : ingestion, validation, préparation, entraînement, évaluation et registre.",
+    description=(
+        "Pipeline de scoring crédit : ingestion, validation, préparation, "
+        "entraînement, évaluation et registre."
+    ),
 )
 def scoring_pipeline(
-    mlflow_uri: str = "http://mlflow.mlflow:5000",
+    mlflow_uri: str = MLFLOW_URI,
     ks_alpha: float = DRIFT["ks_alpha"],
     psi_threshold: float = DRIFT["psi_threshold"],
     drift_share: float = DRIFT["drift_share"],
