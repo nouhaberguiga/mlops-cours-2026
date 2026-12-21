@@ -46,21 +46,17 @@ def render_python(folder: Path) -> list[dict]:
                 if container["image"] == image["name"]:
                     container["image"] = f"{image['newName']}:{image['newTag']}"
     for patch in kust.get("patches", []):
-        if "path" in patch:
+        if "path" in patch:  # patch stratégique : même kind et même nom que la cible
             body = yaml.safe_load((folder / patch["path"]).read_text(encoding="utf-8"))
-            targets = [
-                d
-                for d in docs
-                if (d["kind"], d["metadata"]["name"]) == (body["kind"], body["metadata"]["name"])
-            ]
+            targets = [d for d in docs if (d["kind"], d["metadata"]["name"]) ==
+                       (body["kind"], body["metadata"]["name"])]  # fmt: skip
             assert targets, f"{patch['path']} ne cible aucune ressource"
             for doc in targets:
                 _merge(doc, {k: v for k, v in body.items() if k != "metadata"})
-        else:
+        else:  # patch JSON 6902 en ligne (op replace / add)
             sel = patch["target"]
-            targets = [
-                d for d in docs if d["kind"] == sel["kind"] and d["metadata"]["name"] == sel["name"]
-            ]
+            targets = [d for d in docs if d["kind"] == sel["kind"]
+                       and d["metadata"]["name"] == sel["name"]]  # fmt: skip
             assert targets, f"patch en ligne : aucune cible {sel}"
             for doc in targets:
                 for op in yaml.safe_load(patch["patch"]):
@@ -93,17 +89,18 @@ def test_overlay(env):
     ]
     isvc = docs[0]
     assert isvc["metadata"]["namespace"] == gitops.NAMESPACES[env]
+    # mode Knative : le seul où canaryTrafficPercent existe (Lab 5) ; fixé à la création
     assert isvc["metadata"]["annotations"]["serving.kserve.io/deploymentMode"] == "Knative"
     predictor = isvc["spec"]["predictor"]
     name, tag = gitops.read_image(ROOT, env)
-    assert predictor["containers"][0]["image"] == f"{name}:{tag}"
+    assert predictor["containers"][0]["image"] == f"{name}:{tag}"  # images: bien appliqué
     if env == "prod":
         assert predictor["canaryTrafficPercent"] == gitops.read_canary(ROOT)
         assert 0 <= predictor["canaryTrafficPercent"] <= 100
         assert predictor["minReplicas"] >= 1
     else:
         assert "canaryTrafficPercent" not in predictor
-        assert predictor["minReplicas"] == 0
+        assert predictor["minReplicas"] == 0  # staging : scale-to-zero
 
 
 def test_rendu_python_identique_a_kustomize():
