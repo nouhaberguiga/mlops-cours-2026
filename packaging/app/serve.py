@@ -1,4 +1,4 @@
-"""API de scoring : sert le modèle ONNX exporté à l'étape 1.
+"""API de scoring (Lab 6, GitOps) : sert le modèle ONNX exporté à l'étape 1.
 
 Le schéma d'entrée est construit à partir de dataset.yaml.
 """
