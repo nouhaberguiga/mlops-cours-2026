@@ -1,0 +1,379 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: scoring-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prom-stack
+spec:
+  groups:
+
+    # ==========================================
+    # Recording rules
+    # ==========================================
+    - name: scoring.rules
+      interval: 30s
+      rules:
+
+        # Nombre de requêtes / seconde sur staging
+        - record: scoring:predict_requests:rate5m
+          expr: |
+            sum by (namespace) (
+              rate(http_requests_total{
+                namespace="scoring-staging",
+                isvc="scoring-model-metrics-test",
+                handler="/predict"
+              }[5m])
+            )
+
+        # Ratio d'erreurs HTTP 5xx sur staging
+        - record: scoring:predict_errors:ratio_rate5m
+          expr: |
+            (
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict",
+                  code=~"5.."
+                }[5m])
+              )
+              /
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict"
+                }[5m])
+              )
+            )
+            or on (namespace)
+            (
+              0 *
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict"
+                }[5m])
+              )
+            )
+
+        - record: scoring:predict_errors:ratio_rate30m
+          expr: |
+            (
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict",
+                  code=~"5.."
+                }[30m])
+              )
+              /
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict"
+                }[30m])
+              )
+            )
+            or on (namespace)
+            (
+              0 *
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict"
+                }[30m])
+              )
+            )
+
+        - record: scoring:predict_errors:ratio_rate1h
+          expr: |
+            (
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict",
+                  code=~"5.."
+                }[1h])
+              )
+              /
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict"
+                }[1h])
+              )
+            )
+            or on (namespace)
+            (
+              0 *
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict"
+                }[1h])
+              )
+            )
+
+        - record: scoring:predict_errors:ratio_rate6h
+          expr: |
+            (
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict",
+                  code=~"5.."
+                }[6h])
+              )
+              /
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict"
+                }[6h])
+              )
+            )
+            or on (namespace)
+            (
+              0 *
+              sum by (namespace) (
+                rate(http_requests_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  handler="/predict"
+                }[6h])
+              )
+            )
+
+        # Latence P95 staging
+        - record: scoring:latency_p95:5m
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (namespace, le) (
+                rate(ml_inference_latency_seconds_bucket{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test"
+                }[5m])
+              )
+            )
+
+        # Taux de prédictions positives sur staging
+        - record: scoring:positive_rate:ratio_rate5m
+          expr: |
+            (
+              sum by (namespace) (
+                rate(ml_predictions_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  model="scoring-model",
+                  outcome="1"
+                }[5m])
+              )
+              /
+              sum by (namespace) (
+                rate(ml_predictions_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  model="scoring-model"
+                }[5m])
+              )
+            )
+            or on (namespace)
+            (
+              0 *
+              sum by (namespace) (
+                rate(ml_predictions_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  model="scoring-model"
+                }[5m])
+              )
+            )
+
+        - record: scoring:positive_rate:ratio_rate6h
+          expr: |
+            (
+              sum by (namespace) (
+                rate(ml_predictions_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  model="scoring-model",
+                  outcome="1"
+                }[6h])
+              )
+              /
+              sum by (namespace) (
+                rate(ml_predictions_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  model="scoring-model"
+                }[6h])
+              )
+            )
+            or on (namespace)
+            (
+              0 *
+              sum by (namespace) (
+                rate(ml_predictions_total{
+                  namespace="scoring-staging",
+                  isvc="scoring-model-metrics-test",
+                  model="scoring-model"
+                }[6h])
+              )
+            )
+
+    # ==========================================
+    # Alerting rules
+    # ==========================================
+    - name: scoring.alerts
+      rules:
+
+        # 1. Latence élevée sur staging
+        - alert: ScoringHighLatency
+          expr: |
+            scoring:latency_p95:5m{
+              namespace="scoring-staging"
+            } > 0.2
+            and on (namespace)
+            scoring:predict_requests:rate5m{
+              namespace="scoring-staging"
+            } > 0.1
+          for: 5m
+          labels:
+            severity: warning
+            environment: staging
+          annotations:
+            summary: "Latence élevée du scoring"
+            description: "La latence P95 dépasse 200 ms sur le service de staging."
+
+        # 2. Consommation du budget d'erreur
+        - alert: ScoringErrorBudgetBurn
+          expr: |
+            (
+              scoring:predict_errors:ratio_rate1h{
+                namespace="scoring-staging"
+              } > (14.4 * 0.005)
+              and
+              scoring:predict_errors:ratio_rate5m{
+                namespace="scoring-staging"
+              } > (14.4 * 0.005)
+            )
+            or
+            (
+              scoring:predict_errors:ratio_rate6h{
+                namespace="scoring-staging"
+              } > (6 * 0.005)
+              and
+              scoring:predict_errors:ratio_rate30m{
+                namespace="scoring-staging"
+              } > (6 * 0.005)
+            )
+          for: 2m
+          labels:
+            severity: critical
+            environment: staging
+          annotations:
+            summary: "Budget d'erreur du scoring consommé rapidement"
+            description: "Le taux d'erreurs HTTP 5xx dépasse le seuil de burn rate."
+
+        # 3. Dérive des données
+        - alert: ScoringDataDrift
+          expr: |
+            (
+              sum by (model) (
+                ml_drift_detected{model="scoring-model"}
+              )
+              /
+              count by (model) (
+                ml_drift_detected{model="scoring-model"}
+              )
+            ) >= 0.1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Dérive des données détectée"
+            description: "Au moins 10 % des features présentent une dérive significative."
+
+        # 4. Variation du taux de prédictions positives
+        - alert: ScoringPositiveRateShift
+          expr: |
+            abs(
+              scoring:positive_rate:ratio_rate5m{
+                namespace="scoring-staging"
+              }
+              -
+              scoring:positive_rate:ratio_rate6h{
+                namespace="scoring-staging"
+              }
+            ) > 0.10
+            and on (namespace)
+            scoring:predict_requests:rate5m{
+              namespace="scoring-staging"
+            } > 0.1
+          for: 5m
+          labels:
+            severity: warning
+            environment: staging
+          annotations:
+            summary: "Variation du taux de prédictions positives"
+            description: "Le taux positif diffère de plus de 10 points de la référence sur 6 heures."
+
+        # 5. Aucun replica disponible en production
+        - alert: ScoringNoReplicaAvailable
+          expr: |
+            (
+              kube_deployment_spec_replicas{
+                namespace="scoring",
+                deployment=~"scoring-model(-v2)?-predictor-.*"
+              } > 0
+            )
+            unless on (namespace, deployment)
+            (
+              kube_deployment_status_replicas_available{
+                namespace="scoring",
+                deployment=~"scoring-model(-v2)?-predictor-.*"
+              } >= 1
+            )
+          for: 2m
+          labels:
+            severity: critical
+            environment: production
+          annotations:
+            summary: "Aucun replica scoring disponible"
+            description: "Aucun replica disponible pour les déploiements de scoring en production."
+
+        # 6. CronJob drift sans succès récent
+        - alert: ScoringDriftJobStale
+          expr: |
+            (
+              time() -
+              kube_cronjob_status_last_successful_time{
+                namespace="monitoring",
+                cronjob="scoring-drift"
+              }
+            ) > 2700
+            or
+            absent(
+              kube_cronjob_status_last_successful_time{
+                namespace="monitoring",
+                cronjob="scoring-drift"
+              }
+            )
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "CronJob de détection du drift inactif"
+            description: "Aucune exécution réussie du CronJob scoring-drift depuis 45 minutes."
