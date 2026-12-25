@@ -1,0 +1,86 @@
+# External Secrets Operator : synchronisation des identifiants S3
+# Source de vérité : Secret s3-credentials dans le namespace storage.
+# Aucune valeur secrète n'est stockée dans ce fichier.
+
+# 1. Identité dédiée à ESO
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eso-s3-reader
+  namespace: scoring
+---
+# 2. Autorisation de lire uniquement le Secret s3-credentials dans storage
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: eso-s3-reader
+  namespace: storage
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get"]
+    resourceNames: ["s3-credentials"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: eso-s3-reader
+  namespace: storage
+subjects:
+  - kind: ServiceAccount
+    name: eso-s3-reader
+    namespace: scoring
+roleRef:
+  kind: Role
+  name: eso-s3-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+# 3. SecretStore : accès au namespace storage
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: course-secrets
+  namespace: scoring
+spec:
+  provider:
+    kubernetes:
+      remoteNamespace: storage
+      server:
+        url: https://kubernetes.default.svc
+        caProvider:
+          type: ConfigMap
+          name: kube-root-ca.crt
+          key: ca.crt
+      auth:
+        serviceAccount:
+          name: eso-s3-reader
+---
+# 4. ExternalSecret : synchronisation vers scoring
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: s3-credentials
+  namespace: scoring
+spec:
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: SecretStore
+    name: course-secrets
+  target:
+    name: s3-credentials
+    creationPolicy: Owner
+    template:
+      metadata:
+        annotations:
+          serving.kserve.io/s3-endpoint: s3.storage:8333
+          serving.kserve.io/s3-usehttps: "0"
+          serving.kserve.io/s3-region: us-east-1
+  data:
+    - secretKey: AWS_ACCESS_KEY_ID
+      remoteRef:
+        key: s3-credentials
+        property: AWS_ACCESS_KEY_ID
+    - secretKey: AWS_SECRET_ACCESS_KEY
+      remoteRef:
+        key: s3-credentials
+        property: AWS_SECRET_ACCESS_KEY
