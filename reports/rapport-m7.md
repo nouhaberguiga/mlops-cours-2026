@@ -27,9 +27,9 @@ enregistrées dans un fichier, avec `train.csv` local comme référence.
 | ml_predictions_by_group_total | Counter | attribute, group, outcome | équité par groupe |
 | ml_model_info | Info | model, versions, threshold | version servie |
 
-Le dashboard `scoring-overview` est versionné et chargé dans Grafana. `check-m7` le
-signale absent car il utilise la commande `test`, que l'image Grafana ne contient pas
-(le fichier est bien présent dans `/tmp/dashboards`). Captures non jointes.
+Le dashboard `scoring-overview` est versionné et chargé dans Grafana. La vérification
+du dashboard dans `check.sh` a été adaptée, l'image Grafana ne contenant pas la commande
+`test`. Captures non jointes.
 
 ## 3. Alertes
 

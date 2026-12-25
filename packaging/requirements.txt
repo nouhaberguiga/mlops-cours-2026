@@ -1,4 +1,3 @@
-# Fichier : packaging/requirements.txt
 # Dépendances de l'image de serving UNIQUEMENT (pas de MLflow, scikit-learn ni skl2onnx :
 # l'image ne fait qu'exécuter le graphe ONNX). Versions alignées sur uv.lock.
 fastapi==0.142.2
