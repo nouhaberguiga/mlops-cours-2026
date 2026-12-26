@@ -1,0 +1,22 @@
+{
+    "project": "mlops-rag",
+    "total_spans": 15,
+    "span_types": {
+        "CHAIN": 12,
+        "LLM": 1,
+        "PROMPT": 1,
+        "RETRIEVER": 1
+    },
+    "successful_spans": 15,
+    "failed_spans": 0,
+    "average_span_latency_seconds": 3.104,
+    "llm_calls": 1,
+    "llm_models": [
+        "qwen3.5:0.8b"
+    ],
+    "prompt_tokens": 1029,
+    "completion_tokens": 48,
+    "total_tokens": 1077,
+    "tokens_in": 1029,
+    "tokens_out": 48
+}
