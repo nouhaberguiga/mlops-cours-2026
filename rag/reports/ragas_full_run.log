@@ -1,0 +1,18 @@
+
+Juge : qwen3.5:0.8b — 28 questions × 4 métriques
+
+[1/28] Réponse RAG déjà sauvegardée.
+  faithfulness: déjà calculée, ignorée.
+  answer_relevancy: déjà calculée, ignorée.
+  context_precision: déjà calculée, ignorée.
+  context_recall: déjà calculée, ignorée.
+Question 1/28 terminée.
+
+[2/28] Réponse RAG déjà sauvegardée.
+  faithfulness: déjà calculée, ignorée.
+  answer_relevancy: déjà calculée, ignorée.
+  context_precision: déjà calculée, ignorée.
+  context_recall: déjà calculée, ignorée.
+Question 2/28 terminée.
+
+[3/28] Génération RAG...
