@@ -1,3 +1,16 @@
+## Organisation du binôme
+
+**Option A — Dépôt commun**
+
+Nous avons choisi de travailler dans un dépôt GitHub commun.
+
+- **Dépôt de référence :** https://github.com/nouhaberguiga/mlops-cours-2026
+- **Membre 1 :** Sarra Weslati (@sarraWeslati)
+- **Membre 2 :** Nouha Berguiga (@nouhaberguiga)
+
+Les deux membres contribuent au même projet à travers des branches
+de travail, des commits et des pull requests relues par le partenaire.
+
 # Cours MLOps — repo du cours (2026)
 
 Repo de travail du cours **Machine Learning Operations** (36 h, cycle ingénieur informatique).
@@ -116,16 +129,3 @@ uv sync
 uv run --no-sync dvc repro
 
 ```
-
-## Organisation du binôme
-
-**Option A — Dépôt commun**
-
-Nous avons choisi de travailler dans un dépôt GitHub commun.
-
-- **Dépôt de référence :** https://github.com/nouhaberguiga/mlops-cours-2026
-- **Membre 1 :** Sarra Weslati (@sarraWeslati)
-- **Membre 2 :** Nouha Berguiga (@nouhaberguiga)
-
-Les deux membres contribuent au même projet à travers des branches
-de travail, des commits et des pull requests relues par le partenaire.
