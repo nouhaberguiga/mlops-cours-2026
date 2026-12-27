@@ -1,0 +1,48 @@
+# Job de scoring batch. Hors de k8s/base : Argo CD ne le synchronise pas.
+# Le ConfigMap « batch-code » remplace run.py et ajoute le contrat du Lab 3
+# sans reconstruire l'image (disque limité). Une fois l'image reconstruite,
+# supprimer volumeMounts et volumes.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: batch-scoring
+  namespace: scoring
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: batch-scoring
+          image: batch-scoring:0.1.0
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          env:
+            - { name: MLFLOW_TRACKING_URI, value: "http://mlflow.mlflow:5000" }
+            - { name: AWS_ENDPOINT_URL, value: "http://s3.storage:8333" }
+            - { name: AWS_DEFAULT_REGION, value: us-east-1 }
+            - { name: INPUT_S3_URI, value: "s3://mlops-test/batch/input.csv" }
+            - { name: OUTPUT_S3_URI, value: "s3://mlops-test/batch/predictions.csv" }
+            - { name: REJECTS_S3_URI, value: "s3://mlops-test/batch/rejects.csv" }
+            - { name: CHUNK_SIZE, value: "500" }
+            # Fixe : rejouer le Job produit le même fichier.
+            - { name: BATCH_RUN_TIMESTAMP, value: "2026-12-27T00:00:00+00:00" }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: code, mountPath: /app/batch_scoring/run.py, subPath: run.py }
+            - name: code
+              mountPath: /app/gx/expectations/scoring_contract.json
+              subPath: scoring_contract.json
+      volumes:
+        - name: code
+          configMap:
+            name: batch-code

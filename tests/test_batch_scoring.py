@@ -99,6 +99,7 @@ def test_isolation_lignes_invalides(contract, make_frame):
 def test_run_csv_par_morceaux(monkeypatch, tmp_path, contract, make_frame, mini_model):
     import json
     import shutil
+
     import pandas as pd
 
     import batch_scoring.run as batch
@@ -126,6 +127,8 @@ def test_run_csv_par_morceaux(monkeypatch, tmp_path, contract, make_frame, mini_
             destination = output_file if key == "predictions.csv" else rejects_file
             shutil.copyfile(source, destination)
 
+    # Données synthétiques (modalités a, b, c) : le contrat est testé à part.
+    monkeypatch.setattr(batch, "load_rules", lambda columns: [])
     monkeypatch.setattr(batch, "MODEL_PATH", mini_model)
     monkeypatch.setattr(batch, "METADATA_PATH", metadata_file)
     monkeypatch.setattr(batch.boto3, "client", lambda *args, **kwargs: FakeS3())
@@ -150,3 +153,24 @@ def test_run_csv_par_morceaux(monkeypatch, tmp_path, contract, make_frame, mini_
     assert predictions["scored_at"].unique().tolist() == [
         "2026-12-26T12:00:00+00:00"
     ]
+
+
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [("credit_amount", -500.0), ("purpose", "abc"), ("age", None)],
+)
+def test_rejet_hors_contrat(contract, column, value):
+    """Une ligne conforme au Lab 3 passe ; une valeur hors contrat la rejette."""
+    from batch_scoring.run import check_domain, load_rules
+
+    rules = load_rules(contract.features)
+    row = {
+        kw["column"]: kw["value_set"][0] if "value_set" in kw else kw["max_value"]
+        for _, kw in rules
+    }
+    assert set(row) == set(contract.features)
+    check_domain(row, rules)
+
+    row[column] = value
+    with pytest.raises(ValueError, match=column):
+        check_domain(row, rules)

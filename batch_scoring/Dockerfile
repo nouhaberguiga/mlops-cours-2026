@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY dataset.yaml ./
 COPY src/__init__.py src/dataset_config.py src/
 COPY packaging/app/export_onnx.py packaging/app/
+COPY gx/expectations/scoring_contract.json gx/expectations/
 COPY batch_scoring/__init__.py batch_scoring/run.py batch_scoring/
 
 RUN mkdir -p packaging/model \

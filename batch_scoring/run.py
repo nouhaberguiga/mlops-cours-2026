@@ -8,21 +8,22 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import urlparse
 
 import boto3
 import numpy as np
-import pandas as pd
 import onnxruntime as ort
+import pandas as pd
 from pydantic import ConfigDict, Field, ValidationError, create_model
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_DIR = ROOT / "packaging" / "model"
 MODEL_PATH = MODEL_DIR / "model.onnx"
 METADATA_PATH = MODEL_DIR / "metadata.json"
+SUITE_PATH = ROOT / "gx" / "expectations" / "scoring_contract.json"
 
 
 def s3_location(uri: str) -> tuple[str, str]:
@@ -63,6 +64,34 @@ def convert_csv_row(row: dict[str, Any], cfg: Any) -> dict[str, Any]:
     return converted
 
 
+def load_rules(columns: list[str], path: Path = SUITE_PATH) -> list[tuple[str, dict]]:
+    """Bornes et modalités du Lab 3 (suite GX), limitées aux variables d'entrée."""
+    suite = json.loads(path.read_text(encoding="utf-8"))
+    kinds = ("expect_column_values_to_be_between", "expect_column_values_to_be_in_set")
+    return [
+        (e["type"], e["kwargs"])
+        for e in suite["expectations"]
+        if e["type"] in kinds and e["kwargs"]["column"] in columns
+    ]
+
+
+def check_domain(row: dict[str, Any], rules: list[tuple[str, dict]]) -> None:
+    """Applique le contrat ligne par ligne, sans la tolérance « mostly » des lots."""
+    errors = [f"{column} : valeur manquante" for column, value in row.items() if value is None]
+    for kind, kwargs in rules:
+        column = kwargs["column"]
+        value = row[column]
+        if value is None:
+            continue
+        if kind.endswith("in_set"):
+            if value not in kwargs["value_set"]:
+                errors.append(f"{column} : modalité inconnue {value!r}")
+        elif not kwargs["min_value"] <= value <= kwargs["max_value"]:
+            errors.append(f"{column} : {value} hors bornes")
+    if errors:
+        raise ValueError(" ; ".join(errors))
+
+
 def score_rows(rows: list[dict[str, Any]], session: ort.InferenceSession,
                cfg: Any) -> np.ndarray:
     feed = {
@@ -78,7 +107,6 @@ def score_rows(rows: list[dict[str, Any]], session: ort.InferenceSession,
 
 
 def run() -> None:
-    import sys
 
     input_uri = os.environ["INPUT_S3_URI"]
     output_uri = os.environ["OUTPUT_S3_URI"]
@@ -109,6 +137,7 @@ def run() -> None:
         providers=["CPUExecutionProvider"],
     )
     validator = make_validator(cfg)
+    rules = load_rules(cfg.features)
 
     s3 = boto3.client(
         "s3",
@@ -122,7 +151,7 @@ def run() -> None:
     started = time.perf_counter()
     run_timestamp = os.getenv(
         "BATCH_RUN_TIMESTAMP",
-        datetime.now(timezone.utc).isoformat(),
+        datetime.now(UTC).isoformat(),
     )
 
     input_rows = scored_rows = rejected_rows = 0
@@ -173,6 +202,7 @@ def run() -> None:
                 try:
                     converted = convert_csv_row(raw, cfg)
                     validated = validator.model_validate(converted)
+                    check_domain(validated.model_dump(), rules)
                     valid_rows.append(validated.model_dump())
                     valid_numbers.append(row_number)
                 except (ValueError, ValidationError) as exc:
