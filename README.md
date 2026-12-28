@@ -1,3 +1,16 @@
+## Organisation du binôme
+
+**Option A — Dépôt commun**
+
+Nous avons choisi de travailler dans un dépôt GitHub commun.
+
+- **Dépôt de référence :** https://github.com/nouhaberguiga/mlops-cours-2026
+- **Membre 1 :** Sarra Weslati (@sarraWeslati)
+- **Membre 2 :** Nouha Berguiga (@nouhaberguiga)
+
+Les deux membres contribuent au même projet à travers des branches
+de travail, des commits et des pull requests relues par le partenaire.
+
 # Cours MLOps — repo du cours (2026)
 
 Repo de travail du cours **Machine Learning Operations** (36 h, cycle ingénieur informatique).
@@ -55,3 +68,64 @@ J2 (fin S11), tag `final` 48 h avant la soutenance. Tout est dans
 
 Ouvrez une *issue* sur le repo du cours (`mlops-itbs-2026/mlops-cours-2026`) ; les corrections par
 pull request sont bienvenues, en particulier pour le troubleshooting et les versions d'outils.
+
+---
+
+# Mini-projet — Credit Scoring
+
+## Cas d'usage
+
+Développer une solution de scoring de crédit permettant de prédire le risque
+de défaut de paiement d'un demandeur à partir de ses caractéristiques
+financières et personnelles.
+
+Le projet utilise le dataset Statlog German Credit.
+
+## Architecture
+
+La solution MLOps comprend :
+- DVC pour la gestion des données et des versions.
+- Python et Scikit-learn pour la préparation et l'entraînement.
+- MLflow pour le suivi des expériences et des modèles.
+- Une API pour exposer les prédictions.
+- Docker et Kubernetes pour le déploiement.
+- Des outils de monitoring et de gouvernance.
+
+## Données
+
+- Dataset : German Credit.
+- Source : UCI Machine Learning Repository.
+- Nombre de lignes : 1 000.
+- Nombre de variables explicatives : 20.
+- Cible : `credit_risk`.
+- Classe positive : `bad`.
+
+## Modèle et résultats
+
+Le projet utilise un modèle de classification supervisée.
+La métrique principale de sélection est ROC-AUC.
+Les résultats détaillés sont disponibles dans les rapports du projet.
+
+## Extensions
+
+Les extensions personnelles des deux membres seront précisées au jalon S8.
+
+## Équipe
+
+- Sarra Weslati — @sarraWeslati
+- Nouha Berguiga — @nouhaberguiga
+
+## Démo
+
+La démonstration présentera le pipeline MLOps, le déploiement du modèle
+et les fonctionnalités développées.
+
+## Démarrage rapide
+
+```bash
+make up
+make pf
+uv sync
+uv run --no-sync dvc repro
+
+```

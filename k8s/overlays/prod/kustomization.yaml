@@ -6,7 +6,7 @@ resources:
 images:
   - name: scoring-api
     newName: ghcr.io/nouhaberguiga/mlops-cours-2026/scoring-api
-    newTag: "2.1.9"
+    newTag: "2.1.11"
 patches:
   - path: canary.yaml
   # Lab 8: identité minimale de l'API de scoring
@@ -17,3 +17,19 @@ patches:
       - op: add
         path: /spec/predictor/serviceAccountName
         value: scoring-sa
+  - target:
+      kind: InferenceService
+      name: scoring-model
+    patch: |-
+      - op: replace
+        path: /spec/predictor/containers/0/resources/requests/cpu
+        value: "1"
+      - op: replace
+        path: /spec/predictor/containers/0/resources/requests/memory
+        value: "2Gi"
+      - op: replace
+        path: /spec/predictor/containers/0/resources/limits/cpu
+        value: "1"
+      - op: replace
+        path: /spec/predictor/containers/0/resources/limits/memory
+        value: "2Gi"

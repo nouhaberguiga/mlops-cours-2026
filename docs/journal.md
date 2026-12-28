@@ -1,37 +1,23 @@
 # Journal de bord du binôme
 
-<!--
-Mode d'emploi (à garder en tête du fichier) :
-- Une entrée par séance (et par session de travail importante hors séance), la plus récente en bas.
-- 3 à 5 lignes : qui a piloté, ce qui a été fait, ce qui a bloqué ou ce qui a été appris,
-  la prochaine étape. Pas de roman : c'est un outil de pilotage, pas un rapport.
-- Titre d'entrée au format exact « ## S<n> — AAAA-MM-JJ — <sujet> » (date réelle) :
-  le pré-contrôle de rendu (make check-m10) compte les entrées datées.
-- Liez les PR, issues et ADR (#12, docs/adr/0003-...). Les problèmes non résolus restent
-  visibles : c'est précisément ce qui aide l'enseignant à vous débloquer.
-- L'entrée d'exemple ci-dessous (date AAAA-MM-JJ) n'est pas comptée ; supprimez-la
-  quand vous aurez écrit la vôtre.
--->
+**Binôme :** @sarraWeslati (Sarra Weslati), @nouhaberguiga (Nouha Berguiga)
 
-**Binôme :** [À compléter : @pseudo-github-1 (Prénom Nom), @pseudo-github-2 (Prénom Nom)]
-**Repo :** [À compléter : https://github.com/VOTRE_USER/mlops-cours-2026]
-**Dataset :** [À compléter : german-credit (fil rouge) ou nom du dataset validé + lien de l'issue]
-**Extensions :** [À compléter à la S8 : @pseudo-1 → ext/<nom> · @pseudo-2 → ext/<nom>]
+**Repo :** https://github.com/nouhaberguiga/mlops-cours-2026
 
-## S0 — AAAA-MM-JJ — Exemple d'entrée (à supprimer)
+**Dataset :** german-credit (fil rouge)
 
-- **Pilote / copilote :** @alice / @bob
-- **Fait :** Lab 1 étapes 1 à 5 ; `dvc push` OK ; premier run MLflow dans l'expérience `scoring` (#3).
-- **Bloqué / appris :** `dvc push` refusé (identifiants absents de `.dvc/config.local`, corrigé).
-- **Prochaine étape :** Bob pilote le Lab 1 étapes 6-8 ; ouvrir l'ADR 0001 (métrique de promotion).
+**Extensions :** Non définies à ce stade — choix prévu au jalon S8.
 
-<!-- Vos entrées commencent ici. Modèle :
+## S1 — 2026-12-25 — Lab 8 : gouvernance et sécurité
 
-## S1 — AAAA-MM-JJ — Lab 0 : setup
+- **Pilote / copilote :** @nouhaberguiga / @sarraWeslati
+- **Fait :** Participation à l'audit de gouvernance et de sécurité du modèle ; contributions des deux membres intégrées dans la PR #8.
+- **Bloqué / appris :** Les travaux de gouvernance et de sécurité ont été intégrés dans la version commune du projet.
+- **Prochaine étape :** Poursuivre la consolidation du projet et préparer le jalon J0.
 
-- **Pilote / copilote :**
-- **Fait :**
-- **Bloqué / appris :**
-- **Prochaine étape :**
+## S2 — 2026-12-26 — Lab 9 : RAG évalué et observable
 
--->
+- **Pilote / copilote :** @sarraWeslati / @nouhaberguiga
+- **Fait :** Finalisation du pipeline RAG évalué et observable ; contributions des deux membres intégrées dans la PR #9.
+- **Bloqué / appris :** Le travail collaboratif a permis d'intégrer le pipeline RAG dans le dépôt commun.
+- **Prochaine étape :** Compléter les livrables du mini-projet et vérifier le jalon J0.

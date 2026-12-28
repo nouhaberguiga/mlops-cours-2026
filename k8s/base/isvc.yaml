@@ -12,6 +12,8 @@ metadata:
     autoscaling.knative.dev/scale-down-delay: "30s"
 spec:
   predictor:
+    imagePullSecrets:
+      - name: ghcr-pull
     minReplicas: 1
     maxReplicas: 5
     scaleMetric: rps
